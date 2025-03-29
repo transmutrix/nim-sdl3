@@ -42,8 +42,8 @@ const SDL_MAJOR_VERSION* =    3
 const SDL_MINOR_VERSION* =    2
 const SDL_MICRO_VERSION* =    0
 template SDL_VERSIONNUM* (major, minor, patch): cint = ((major)*1000000 + (minor)*1000 + (patch))
-template SDL_VERSIONNUM_MAJOR* (version): cint = ((version) / 1000000)
-template SDL_VERSIONNUM_MINOR* (version): cint = (((version) / 1000) mod 1000)
+template SDL_VERSIONNUM_MAJOR* (version): cint = ((version) div 1000000)
+template SDL_VERSIONNUM_MINOR* (version): cint = (((version) div 1000) mod 1000)
 template SDL_VERSIONNUM_MICRO* (version): cint = ((version) mod 1000)
 const SDL_VERSION* =  SDL_VERSIONNUM(SDL_MAJOR_VERSION, SDL_MINOR_VERSION, SDL_MICRO_VERSION)
 template SDL_VERSION_ATLEAST* (X, Y, Z): bool = SDL_VERSION >= SDL_VERSIONNUM(X, Y, Z)
