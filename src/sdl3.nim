@@ -2329,7 +2329,7 @@ type
   SDL_GUID* {.bycopy.} = object
     data*: array[16, uint8]
 
-proc SDL_GUIDToString* ( guid: SDL_GUID, pszGUID: var cstring, cbGUID: cint ): void {.importc.}
+proc SDL_GUIDToString* ( guid: SDL_GUID, pszGUID: cstring, cbGUID: cint ): void {.importc.}
 proc SDL_StringToGUID* ( pchGUID: cstring ): SDL_GUID {.importc.}
 
 #endregion
