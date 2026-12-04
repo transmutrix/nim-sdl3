@@ -3875,25 +3875,25 @@ type
     SDL_LOG_PRIORITY_COUNT
 
 proc SDL_SetLogPriorities* ( priority: SDL_LogPriority ): void {.importc.}
-proc SDL_SetLogPriority* ( category: cint, priority: SDL_LogPriority ): void {.importc.}
-proc SDL_GetLogPriority* ( category: cint ): SDL_LogPriority {.importc.}
+proc SDL_SetLogPriority* ( category: SDL_LogCategory, priority: SDL_LogPriority ): void {.importc.}
+proc SDL_GetLogPriority* ( category: SDL_LogCategory ): SDL_LogPriority {.importc.}
 proc SDL_ResetLogPriorities* (): void {.importc.}
 proc SDL_SetLogPriorityPrefix* ( priority: SDL_LogPriority, prefix: cstring ): bool {.importc.}
 
 proc SDL_Log* ( fmt: cstring ): void {.importc, varargs.}
-proc SDL_LogTrace* ( category: cint, fmt: cstring ): void {.importc, varargs.}
-proc SDL_LogVerbose* ( category: cint, fmt: cstring ): void {.importc, varargs.}
-proc SDL_LogDebug* ( category: cint, fmt: cstring ): void {.importc, varargs.}
-proc SDL_LogInfo* ( category: cint, fmt: cstring ): void {.importc, varargs.}
-proc SDL_LogWarn* ( category: cint, fmt: cstring ): void {.importc, varargs.}
-proc SDL_LogError* ( category: cint, fmt: cstring ): void {.importc, varargs.}
-proc SDL_LogCritical* ( category: cint, fmt: cstring ): void {.importc, varargs.}
+proc SDL_LogTrace* ( category: SDL_LogCategory, fmt: cstring ): void {.importc, varargs.}
+proc SDL_LogVerbose* ( category: SDL_LogCategory, fmt: cstring ): void {.importc, varargs.}
+proc SDL_LogDebug* ( category: SDL_LogCategory, fmt: cstring ): void {.importc, varargs.}
+proc SDL_LogInfo* ( category: SDL_LogCategory, fmt: cstring ): void {.importc, varargs.}
+proc SDL_LogWarn* ( category: SDL_LogCategory, fmt: cstring ): void {.importc, varargs.}
+proc SDL_LogError* ( category: SDL_LogCategory, fmt: cstring ): void {.importc, varargs.}
+proc SDL_LogCritical* ( category: SDL_LogCategory, fmt: cstring ): void {.importc, varargs.}
 
-proc SDL_LogMessage* ( category: cint, priority: SDL_LogPriority, fmt: cstring ): void {.importc, varargs.}
-proc SDL_LogMessageV* ( category: cint, priority: SDL_LogPriority, fmt: cstring, ap: cva_list ): void {.importc, varargs.}
+proc SDL_LogMessage* ( category: SDL_LogCategory, priority: SDL_LogPriority, fmt: cstring ): void {.importc, varargs.}
+proc SDL_LogMessageV* ( category: SDL_LogCategory, priority: SDL_LogPriority, fmt: cstring, ap: cva_list ): void {.importc, varargs.}
 
 type
-  SDL_LogOutputFunction* = proc (userdata: pointer; category: cint; priority: SDL_LogPriority; message: cstring) {.cdecl.}
+  SDL_LogOutputFunction* = proc (userdata: pointer; category: SDL_LogCategory; priority: SDL_LogPriority; message: cstring) {.cdecl.}
 
 proc SDL_GetDefaultLogOutputFunction* (): SDL_LogOutputFunction {.importc.}
 proc SDL_GetLogOutputFunction* ( callback: var SDL_LogOutputFunction, userdata: var pointer ): void {.importc.}
