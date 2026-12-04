@@ -4067,8 +4067,25 @@ type
   SDL_Thread* = pointer
   SDL_ThreadFunction* = proc (data: pointer): cint {.cdecl.}
 
+when defined(windows):
+  type StartAddressFn = proc(p: pointer): cuint {.stdcall.}
+  proc beginthreadex(security: pointer, stack_size: cuint, start_address: StartAddressFn, arglist: pointer, initflag: cuint, thrdaddr: ptr cuint): pointer {.cdecl, importc: "_beginthreadex", dynlib: "msvcrt.dll".}
+  proc endthreadex(retval: cuint) {.cdecl, importc: "_endthreadex", dynlib: "msvcrt.dll".}
+  const SDL_BeginThreadFunction = cast[SDL_FunctionPointer](beginthreadex)
+  const SDL_EndThreadFunction = cast[SDL_FunctionPointer](endthreadex)
+else:  
+  const SDL_BeginThreadFunction = SDL_FunctionPointer(nil)
+  const SDL_EndThreadFunction = SDL_FunctionPointer(nil)
+
 proc SDL_CreateThreadRuntime* ( fn: SDL_ThreadFunction, name: cstring, data: pointer, pfnBeginThread: SDL_FunctionPointer, pfnEndThread: SDL_FunctionPointer ): SDL_Thread {.importc.}
 proc SDL_CreateThreadWithPropertiesRuntime* ( props: SDL_PropertiesID, pfnBeginThread: SDL_FunctionPointer, pfnEndThread: SDL_FunctionPointer ): SDL_Thread {.importc.}
+
+proc SDL_CreateThread* ( fn: SDL_ThreadFunction, name: cstring, data: pointer ): SDL_Thread =
+  SDL_CreateThreadRuntime(fn, name, data, SDL_BeginThreadFunction, SDL_EndThreadFunction)
+
+proc SDL_CreateThreadWithProperties* ( props: SDL_PropertiesID ): SDL_Thread =
+  SDL_CreateThreadWithPropertiesRuntime(props, SDL_BeginThreadFunction, SDL_EndThreadFunction)
+
 proc SDL_GetThreadName* ( thread: SDL_Thread ): cstring {.importc.}
 proc SDL_GetCurrentThreadID* (): SDL_ThreadID {.importc.}
 proc SDL_GetThreadID* ( thread: SDL_Thread ): SDL_ThreadID {.importc.}
