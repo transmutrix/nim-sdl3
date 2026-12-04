@@ -19,7 +19,7 @@ else:
   const LibName* = "libSDL3.so"
 {.pop.}
 
-when defined(emscripten):
+when defined(emscripten) or defined(sdlStatic):
   {.push callConv: cdecl.}
 else:
   {.push callConv: cdecl, dynlib: LibName.}
@@ -91,7 +91,7 @@ proc SDL_SetEnvironmentVariable* ( env: SDL_Environment, name,value: cstring, ov
 proc SDL_UnsetEnvironmentVariable* ( enc: SDL_Environment, name: cstring ): bool {.importc.}
 proc SDL_DestroyEnvironment* ( env: SDL_Environment ): void {.importc.}
 
-proc SDL_getenv* ( name: cstring ): string {.importc.}
+proc SDL_getenv* ( name: cstring ): cstring {.importc.}
 proc SDL_getenv_unsafe* ( name: cstring ): cstring {.importc.}
 proc SDL_setenv_unsafe* ( name,value: cstring, overwrite: cint ): cint {.importc.}
 proc SDL_unsetenv_unsafe* ( name: cstring ): cint {.importc.}
@@ -2329,7 +2329,7 @@ type
   SDL_GUID* {.bycopy.} = object
     data*: array[16, uint8]
 
-proc SDL_GUIDToString* ( guid: SDL_GUID, pszGUID: var cstring, cbGUID: cint ): void {.importc.}
+proc SDL_GUIDToString* ( guid: SDL_GUID, pszGUID: cstring, cbGUID: cint ): void {.importc.}
 proc SDL_StringToGUID* ( pchGUID: cstring ): SDL_GUID {.importc.}
 
 #endregion
@@ -3875,25 +3875,25 @@ type
     SDL_LOG_PRIORITY_COUNT
 
 proc SDL_SetLogPriorities* ( priority: SDL_LogPriority ): void {.importc.}
-proc SDL_SetLogPriority* ( category: cint, priority: SDL_LogPriority ): void {.importc.}
-proc SDL_GetLogPriority* ( category: cint ): SDL_LogPriority {.importc.}
+proc SDL_SetLogPriority* ( category: SDL_LogCategory, priority: SDL_LogPriority ): void {.importc.}
+proc SDL_GetLogPriority* ( category: SDL_LogCategory ): SDL_LogPriority {.importc.}
 proc SDL_ResetLogPriorities* (): void {.importc.}
 proc SDL_SetLogPriorityPrefix* ( priority: SDL_LogPriority, prefix: cstring ): bool {.importc.}
 
 proc SDL_Log* ( fmt: cstring ): void {.importc, varargs.}
-proc SDL_LogTrace* ( category: cint, fmt: cstring ): void {.importc, varargs.}
-proc SDL_LogVerbose* ( category: cint, fmt: cstring ): void {.importc, varargs.}
-proc SDL_LogDebug* ( category: cint, fmt: cstring ): void {.importc, varargs.}
-proc SDL_LogInfo* ( category: cint, fmt: cstring ): void {.importc, varargs.}
-proc SDL_LogWarn* ( category: cint, fmt: cstring ): void {.importc, varargs.}
-proc SDL_LogError* ( category: cint, fmt: cstring ): void {.importc, varargs.}
-proc SDL_LogCritical* ( category: cint, fmt: cstring ): void {.importc, varargs.}
+proc SDL_LogTrace* ( category: SDL_LogCategory, fmt: cstring ): void {.importc, varargs.}
+proc SDL_LogVerbose* ( category: SDL_LogCategory, fmt: cstring ): void {.importc, varargs.}
+proc SDL_LogDebug* ( category: SDL_LogCategory, fmt: cstring ): void {.importc, varargs.}
+proc SDL_LogInfo* ( category: SDL_LogCategory, fmt: cstring ): void {.importc, varargs.}
+proc SDL_LogWarn* ( category: SDL_LogCategory, fmt: cstring ): void {.importc, varargs.}
+proc SDL_LogError* ( category: SDL_LogCategory, fmt: cstring ): void {.importc, varargs.}
+proc SDL_LogCritical* ( category: SDL_LogCategory, fmt: cstring ): void {.importc, varargs.}
 
-proc SDL_LogMessage* ( category: cint, priority: SDL_LogPriority, fmt: cstring ): void {.importc, varargs.}
-proc SDL_LogMessageV* ( category: cint, priority: SDL_LogPriority, fmt: cstring, ap: cva_list ): void {.importc, varargs.}
+proc SDL_LogMessage* ( category: SDL_LogCategory, priority: SDL_LogPriority, fmt: cstring ): void {.importc, varargs.}
+proc SDL_LogMessageV* ( category: SDL_LogCategory, priority: SDL_LogPriority, fmt: cstring, ap: cva_list ): void {.importc, varargs.}
 
 type
-  SDL_LogOutputFunction* = proc (userdata: pointer; category: cint; priority: SDL_LogPriority; message: cstring) {.cdecl.}
+  SDL_LogOutputFunction* = proc (userdata: pointer; category: SDL_LogCategory; priority: SDL_LogPriority; message: cstring) {.cdecl.}
 
 proc SDL_GetDefaultLogOutputFunction* (): SDL_LogOutputFunction {.importc.}
 proc SDL_GetLogOutputFunction* ( callback: var SDL_LogOutputFunction, userdata: var pointer ): void {.importc.}
@@ -4067,8 +4067,25 @@ type
   SDL_Thread* = pointer
   SDL_ThreadFunction* = proc (data: pointer): cint {.cdecl.}
 
+when defined(windows):
+  type StartAddressFn = proc(p: pointer): cuint {.stdcall.}
+  proc beginthreadex(security: pointer, stack_size: cuint, start_address: StartAddressFn, arglist: pointer, initflag: cuint, thrdaddr: ptr cuint): pointer {.cdecl, importc: "_beginthreadex", dynlib: "msvcrt.dll".}
+  proc endthreadex(retval: cuint) {.cdecl, importc: "_endthreadex", dynlib: "msvcrt.dll".}
+  const SDL_BeginThreadFunction = cast[SDL_FunctionPointer](beginthreadex)
+  const SDL_EndThreadFunction = cast[SDL_FunctionPointer](endthreadex)
+else:  
+  const SDL_BeginThreadFunction = SDL_FunctionPointer(nil)
+  const SDL_EndThreadFunction = SDL_FunctionPointer(nil)
+
 proc SDL_CreateThreadRuntime* ( fn: SDL_ThreadFunction, name: cstring, data: pointer, pfnBeginThread: SDL_FunctionPointer, pfnEndThread: SDL_FunctionPointer ): SDL_Thread {.importc.}
 proc SDL_CreateThreadWithPropertiesRuntime* ( props: SDL_PropertiesID, pfnBeginThread: SDL_FunctionPointer, pfnEndThread: SDL_FunctionPointer ): SDL_Thread {.importc.}
+
+proc SDL_CreateThread* ( fn: SDL_ThreadFunction, name: cstring, data: pointer ): SDL_Thread =
+  SDL_CreateThreadRuntime(fn, name, data, SDL_BeginThreadFunction, SDL_EndThreadFunction)
+
+proc SDL_CreateThreadWithProperties* ( props: SDL_PropertiesID ): SDL_Thread =
+  SDL_CreateThreadWithPropertiesRuntime(props, SDL_BeginThreadFunction, SDL_EndThreadFunction)
+
 proc SDL_GetThreadName* ( thread: SDL_Thread ): cstring {.importc.}
 proc SDL_GetCurrentThreadID* (): SDL_ThreadID {.importc.}
 proc SDL_GetThreadID* ( thread: SDL_Thread ): SDL_ThreadID {.importc.}
