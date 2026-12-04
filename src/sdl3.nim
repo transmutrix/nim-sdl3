@@ -91,7 +91,7 @@ proc SDL_SetEnvironmentVariable* ( env: SDL_Environment, name,value: cstring, ov
 proc SDL_UnsetEnvironmentVariable* ( enc: SDL_Environment, name: cstring ): bool {.importc.}
 proc SDL_DestroyEnvironment* ( env: SDL_Environment ): void {.importc.}
 
-proc SDL_getenv* ( name: cstring ): string {.importc.}
+proc SDL_getenv* ( name: cstring ): cstring {.importc.}
 proc SDL_getenv_unsafe* ( name: cstring ): cstring {.importc.}
 proc SDL_setenv_unsafe* ( name,value: cstring, overwrite: cint ): cint {.importc.}
 proc SDL_unsetenv_unsafe* ( name: cstring ): cint {.importc.}
