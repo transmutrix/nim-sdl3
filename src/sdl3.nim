@@ -19,7 +19,7 @@ else:
   const LibName* = "libSDL3.so"
 {.pop.}
 
-when defined(emscripten):
+when defined(emscripten) or defined(sdlStatic):
   {.push callConv: cdecl.}
 else:
   {.push callConv: cdecl, dynlib: LibName.}
